@@ -9,7 +9,7 @@
 
 ## Status
 
-The backend is back on Railway (API: https://service-status-backend-production.up.railway.app/api/services), now on Railway's own PostgreSQL after the free Supabase database was shut down. The old deployment crashed after a few hours; the root cause is still being confirmed, so this version ships with the evidence it needs: a heap dump on out-of-memory, rolling GC logs, and Prometheus metrics for heap, threads and check timings.
+Live: **https://atinder-harika.github.io/service-status/** (frontend on GitHub Pages, backend on Railway: https://service-status-backend-production.up.railway.app/api/services), now on Railway's own PostgreSQL after the free Supabase database was shut down. The old deployment crashed after a few hours; the root cause is still being confirmed, so this version ships with the evidence it needs: a heap dump on out-of-memory, rolling GC logs, and Prometheus metrics for heap, threads and check timings.
 
 ---
 
