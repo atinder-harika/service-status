@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import AppActions from '../components/AppActions';
 import Radar from '../components/Radar';
 import { RadioLog, Strips } from '../components/Strips';
 import { latestCycle } from '../components/scope';
@@ -40,6 +41,7 @@ export default function StatusPage() {
           </svg>
           {live ? 'Live' : 'Reconnecting'}
         </p>
+        <AppActions />
       </header>
 
       <main>

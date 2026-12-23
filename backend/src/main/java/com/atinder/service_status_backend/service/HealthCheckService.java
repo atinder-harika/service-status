@@ -2,13 +2,15 @@ package com.atinder.service_status_backend.service;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -18,11 +20,8 @@ import com.atinder.service_status_backend.dto.ServiceDTO;
 import com.atinder.service_status_backend.model.MonitoredService;
 import com.atinder.service_status_backend.repository.ServiceRepository;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.channel.ChannelOption;
 import lombok.extern.slf4j.Slf4j;
 import reactor.netty.http.client.HttpClient;
@@ -37,21 +36,20 @@ public class HealthCheckService {
     private final WebClient webClient;
     private final MeterRegistry meterRegistry;
     private final StatusSocket statusSocket;
+    private final PushService pushService;
     private final Timer cycleTimer;
     private final AtomicInteger servicesUp = new AtomicInteger();
     private final AtomicInteger servicesDown = new AtomicInteger();
+    private final Set<Long> failedOnce = new HashSet<>();
     // One virtual thread per check: a cycle takes as long as the slowest service, not the sum of all.
     private final ExecutorService checkExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
-    public HealthCheckService(ServiceRepository serviceRepository) {
-        this(serviceRepository, new SimpleMeterRegistry(), new StatusSocket(new ObjectMapper()));
-    }
-
-    @Autowired
-    public HealthCheckService(ServiceRepository serviceRepository, MeterRegistry meterRegistry, StatusSocket statusSocket) {
+    public HealthCheckService(ServiceRepository serviceRepository, MeterRegistry meterRegistry, StatusSocket statusSocket,
+                              PushService pushService) {
         this.serviceRepository = serviceRepository;
         this.meterRegistry = meterRegistry;
         this.statusSocket = statusSocket;
+        this.pushService = pushService;
         // Timeouts at the socket level too, so a host that never answers can't hold a connection open.
         HttpClient httpClient = HttpClient.create()
             .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, (int) CHECK_TIMEOUT.toMillis())
@@ -72,13 +70,32 @@ public class HealthCheckService {
             List<MonitoredService> services = StreamSupport
                 .stream(serviceRepository.findAll().spliterator(), false)
                 .toList();
+            Set<Long> wasDown = services.stream().filter(HealthCheckService::isDown)
+                .map(MonitoredService::getId).collect(Collectors.toSet());
             cycleTimer.record(() -> runChecks(services));
             long up = services.stream().filter(s -> "Operational".equals(s.getCurrentStatus())).count();
             servicesUp.set((int) up);
             servicesDown.set(services.size() - (int) up);
+            alertIfNewlyDown(services, wasDown);
         } catch (Exception e) {
             log.error("Health check cycle failed", e);
         }
+    }
+
+    /** Alerts once per outage, on its second failed check, so one slow answer doesn't wake anyone up. */
+    private void alertIfNewlyDown(List<MonitoredService> services, Set<Long> wasDown) {
+        boolean alert = false;
+        for (MonitoredService service : services) {
+            Long id = service.getId();
+            if (!isDown(service)) failedOnce.remove(id);
+            else if (!wasDown.contains(id)) failedOnce.add(id);
+            else if (failedOnce.remove(id)) alert = true;
+        }
+        if (alert) pushService.alertEveryone();
+    }
+
+    private static boolean isDown(MonitoredService service) {
+        return "Down".equals(service.getCurrentStatus());
     }
 
     private void runChecks(List<MonitoredService> services) {
