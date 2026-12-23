@@ -1,6 +1,6 @@
 # Service Status
 
-A live radar of 18 real services, each checked every minute. Every service is a plane, and the faster it answers, the closer it is to the centre. The list includes my own projects and the APIs they depend on.
+A live radar of 17 real services, each checked every minute. Every service is a plane, and the faster it answers, the closer it is to the centre. The list includes my own projects and the APIs they depend on.
 
 [![CI](https://github.com/atinder-harika/service-status/actions/workflows/full-stack-ci.yml/badge.svg?branch=main)](https://github.com/atinder-harika/service-status/actions/workflows/full-stack-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -14,7 +14,7 @@ flowchart LR
     A[Spring Boot API on Railway] -->|WebSocket: each finished check| B[React page on GitHub Pages]
     B -->|loads the list once| A
     A <--> DB[(PostgreSQL)]
-    A -->|one virtual thread per check| S[18 monitored services]
+    A -->|one virtual thread per check| S[17 monitored services]
     O[Admin] -->|JWT| A
     P[Prometheus and Grafana, run locally] -->|reads metrics| A
 ```
