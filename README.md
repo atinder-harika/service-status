@@ -5,7 +5,7 @@ A live radar of 18 real services, each checked every minute. Every service is a 
 [![CI](https://github.com/atinder-harika/service-status/actions/workflows/full-stack-ci.yml/badge.svg?branch=main)](https://github.com/atinder-harika/service-status/actions/workflows/full-stack-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Live: [atinder-harika.github.io/service-status](https://atinder-harika.github.io/service-status/)** · [API](https://service-status-backend-production.up.railway.app/api/services) · [Metrics](https://service-status-backend-production.up.railway.app/actuator/prometheus)
+**Live: [status.atinder.dev](https://status.atinder.dev)** · [API](https://service-status-backend-production.up.railway.app/api/services) · [Metrics](https://service-status-backend-production.up.railway.app/actuator/prometheus)
 
 ## How it works
 
