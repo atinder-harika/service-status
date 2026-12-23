@@ -43,7 +43,7 @@ export default defineConfig([
 ])
 ```
 
-You can also install [eslint-plugin-react-x](https://www.eslint-react.xyz) and [eslint-plugin-react-dom](https://www.eslint-react.xyz) for React-specific lint rules:
+You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react) for React-specific lint rules:
 
 ```js
 // eslint.config.js

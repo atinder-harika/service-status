@@ -124,8 +124,8 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 1. **Never commit credentials** (API keys, passwords, tokens)
 2. **Use `.env.example`** templates, not actual `.env` files
-3. **Backend tests** must NEVER require database (mock everything)
-5. **PR target:** `development` branch (not `main`)
+3. **Backend tests** need Docker only: Testcontainers starts the database
+4. **PR target:** `development` branch (not `main`)
 
 ---
 
