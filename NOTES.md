@@ -16,7 +16,7 @@
 - **Trade-off:** one shared admin and one signing secret. A token can't be cancelled before it expires.
 
 ## Railway's PostgreSQL instead of Supabase
-- **Why:** the free Supabase database was shut down, and its connection pooler needed workarounds.
+- **Why:** Supabase paused the free database when it wasn't used, and its connection pooler needed workarounds.
 - **How:** a plain JDBC URL to a database in the same Railway project.
 - **Trade-off:** it costs a little every month.
 
@@ -26,8 +26,15 @@
 - **Result:** 239 MB committed on 2026-12-23, which is 46% less.
 - **Trade-off:** slower code at high load, which this app doesn't have.
 
-## The old crash is not explained
-The first version crashed after a few hours. I compared the old and new code side by side for 44 minutes on 2026-11-26, with a 128 MB heap and 60 services: 30 that answer, 15 that hang and 15 that don't exist.
+## Why the first version kept crashing
+There were two causes, a year apart.
+
+1. **November 2025: out of memory.** Railway's alerts say "ran out of memory" four times in about four hours, on 4 November 2025. The JVM had no memory limit of its own. Without one, the same app later grew to about 800 MB in two weeks.
+2. **November 2026: no database.** Supabase pauses free projects that aren't used, and had paused this one in March. The app needs the database to start, so it stopped within seconds, and Railway gave up after 10 restarts. The metrics from 7 November 2026 show a few kilobytes of traffic and 249 MB of memory, with 8 GB allowed. Starting that version without a database gives the same result: it exits after 6 seconds. The logs from that day are gone, so this one is very likely, not proven.
+
+**What fixed it:** the database moved to Railway on 26 November 2026, and that version then ran for 15 days. The memory cap followed on 11 December, so it can't grow into a limit again. That version ran for 12 days, until the next deploy.
+
+I first looked for a bug in the code, with a 44 minute side-by-side test on 2026-11-26: a 128 MB heap and 60 services, of which 30 answer, 15 hang and 15 don't exist. It didn't reproduce the crash, but it showed how slow the checks were:
 
 | | Old | New |
 |---|---|---|
@@ -35,9 +42,13 @@ The first version crashed after a few hours. I compared the old and new code sid
 | Checks completed | 899 | 4,620 |
 | Heap used, start to end | 42 to 30 MB | 41 to 36 MB |
 | Threads, start to end | 62 to 95 | 55 to 109 |
-| Out of memory | no | no |
 
-Neither version ran out of memory, so this code alone doesn't explain the crash. The Supabase pooler is a suspect, not a confirmed cause. If it happens again, the container leaves a heap dump and GC logs in `/diag`. The current version had run for 12.0 days without a restart on 2026-12-23.
+If it ever happens again, the container leaves a heap dump and GC logs in `/diag`.
+
+## A WebSocket for live updates
+- **Why:** the server knows when a check finishes, so pages shouldn't have to ask.
+- **How:** `StatusSocket` sends each result to every open page. A plain WebSocket is enough, because everyone gets the same messages, so there's no STOMP or message broker. Only my own site may connect.
+- **Trade-off:** open pages are kept in one server's memory. A second server would need a shared channel, such as PostgreSQL's `LISTEN/NOTIFY`.
 
 ## The outage caused by the word "false"
 The Pages deploy step had `cname: false`. The action wrote "false" into the `CNAME` file, so GitHub served the site on a domain called "false" and visitors got "Site not found". Removing the setting fixed it.

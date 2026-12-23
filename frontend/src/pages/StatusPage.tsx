@@ -1,54 +1,63 @@
+import { useMemo, useState } from 'react';
+import Radar from '../components/Radar';
+import { RadioLog, Strips } from '../components/Strips';
+import { latestCycle } from '../components/scope';
 import { useServices } from '../hooks/useServices';
-import { APP_CONFIG } from '../config/constants';
-import type { Incident } from '../types';
-import ServiceGroup from '../components/ServiceGroup';
-import LoadingSpinner from '../components/LoadingSpinner';
-import ErrorMessage from '../components/ErrorMessage';
-import IncidentList from '../components/IncidentList';
-import AutoRefreshIndicator from '../components/AutoRefreshIndicator';
+import type { ServiceCheck } from '../types';
 
-// Temporary mock incidents (TODO: fetch from backend API)
-const INCIDENTS_DATA: Incident[] = [
-  { 
-    serviceName: 'System', 
-    type: 'info', 
-    message: 'All services operational.' 
-  },
-];
+function headline(services: ServiceCheck[]): string {
+  const down = services.filter((s) => s.currentStatus === 'Down');
+  if (down.length === 0) return `All ${services.length} services are up`;
+  if (down.length <= 3) return `${down.map((s) => s.name).join(', ')} ${down.length === 1 ? 'is' : 'are'} down`;
+  return `${down.length} of ${services.length} services are down`;
+}
 
-/**
- * StatusPage - Main page component (like Controller in backend)
- * Orchestrates data fetching and component rendering
- */
 export default function StatusPage() {
-  const { services, loading, error, refetch } = useServices();
+  const { services, log, trails, live, loading, error, refetch } = useServices();
+  const [selected, setSelected] = useState<number | null>(null);
+  const sorted = useMemo(() => [...services].sort((a, b) => a.name.localeCompare(b.name)), [services]);
 
-  if (loading) {
-    return <LoadingSpinner />;
-  }
+  if (loading) return <p className="notice" role="status">Contacting the tower…</p>;
 
-  if (error) {
-    return <ErrorMessage error={error} onRetry={refetch} />;
+  if (error && services.length === 0) {
+    return (
+      <div className="notice" role="alert">
+        <h1>Service Status can't reach its own server</h1>
+        <p>{error}. The services themselves may be fine. The page tries again every 10 seconds.</p>
+        <button onClick={refetch}>Try again now</button>
+      </div>
+    );
   }
 
   return (
-    <>
-      <header className="text-center mb-12">
-        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-zinc-100 mb-2">
-          {APP_CONFIG.name}
-        </h1>
-        <p className="text-neutral-400 text-lg">{APP_CONFIG.description}</p>
+    <div className="tower">
+      <header>
+        <p className="site">Service Status</p>
+        <h1 aria-live="polite">{services.length === 0 ? 'No services on the radar yet' : headline(services)}</h1>
+        <p className={`link ${live ? 'live' : ''}`}>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 9v6M5.200 10.800a4 4 0 1 1 5.600 0M3 13A7 7 0 1 1 13 13" />
+          </svg>
+          {live ? 'Live' : 'Reconnecting'}
+        </p>
       </header>
 
-      <section className="mb-12">
-        {services.map((group) => (
-          <ServiceGroup key={group.title} group={group} />
-        ))}
-      </section>
+      <main>
+        <div>
+          <Radar services={sorted} trails={trails} cycle={latestCycle(services)} selected={selected} onSelect={setSelected} />
+          <p className="legend">
+            Each plane is a service. The closer it is to the centre, the faster it answered. One sweep is one round of
+            checks, every 60 seconds.
+          </p>
+        </div>
+        <Strips services={sorted} selected={selected} onSelect={setSelected} />
+        <RadioLog log={log} />
+      </main>
 
-      {APP_CONFIG.autoRefresh && <AutoRefreshIndicator />}
-
-      <IncidentList incidents={INCIDENTS_DATA} />
-    </>
+      <footer>
+        Built by <a href="https://www.atinder.dev">Atinder Harika</a> with Spring Boot, WebSockets and React.{' '}
+        <a href="https://github.com/atinder-harika/service-status">Read the code</a>
+      </footer>
+    </div>
   );
 }

@@ -14,8 +14,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import com.atinder.service_status_backend.dto.ServiceDTO;
 import com.atinder.service_status_backend.model.MonitoredService;
 import com.atinder.service_status_backend.repository.ServiceRepository;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -33,6 +36,7 @@ public class HealthCheckService {
     private final ServiceRepository serviceRepository;
     private final WebClient webClient;
     private final MeterRegistry meterRegistry;
+    private final StatusSocket statusSocket;
     private final Timer cycleTimer;
     private final AtomicInteger servicesUp = new AtomicInteger();
     private final AtomicInteger servicesDown = new AtomicInteger();
@@ -40,13 +44,14 @@ public class HealthCheckService {
     private final ExecutorService checkExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
     public HealthCheckService(ServiceRepository serviceRepository) {
-        this(serviceRepository, new SimpleMeterRegistry());
+        this(serviceRepository, new SimpleMeterRegistry(), new StatusSocket(new ObjectMapper()));
     }
 
     @Autowired
-    public HealthCheckService(ServiceRepository serviceRepository, MeterRegistry meterRegistry) {
+    public HealthCheckService(ServiceRepository serviceRepository, MeterRegistry meterRegistry, StatusSocket statusSocket) {
         this.serviceRepository = serviceRepository;
         this.meterRegistry = meterRegistry;
+        this.statusSocket = statusSocket;
         // Timeouts at the socket level too, so a host that never answers can't hold a connection open.
         HttpClient httpClient = HttpClient.create()
             .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, (int) CHECK_TIMEOUT.toMillis())
@@ -108,11 +113,14 @@ public class HealthCheckService {
             service.setCurrentStatus("Down");
             log.debug("Health check failed for {}: {}", service.getName(), e.toString());
         }
+        Duration took = Duration.ofNanos(System.nanoTime() - start);
         meterRegistry.timer("service_status.check", "service", service.getName(), "status", service.getCurrentStatus())
-            .record(Duration.ofNanos(System.nanoTime() - start));
+            .record(took);
 
+        service.setResponseMs("Operational".equals(service.getCurrentStatus()) ? (int) took.toMillis() : null);
         service.setLastCheckedAt(OffsetDateTime.now());
         serviceRepository.save(service);
+        statusSocket.send(ServiceDTO.from(service));
 
         log.info("Health check completed for {}: {}", service.getName(), service.getCurrentStatus());
     }
