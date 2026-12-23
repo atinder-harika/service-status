@@ -86,7 +86,7 @@ Or run the whole stack with metrics: `docker compose -f ops/docker-compose.yml u
 # Run with Maven wrapper (local profile is default)
 ./mvnw spring-boot:run
 
-# Or run tests only (no database needed)
+# Or run tests only (needs Docker: some tests start a real PostgreSQL)
 ./mvnw test
 ```
 
@@ -107,7 +107,7 @@ npm test              # Watch mode
 npm test -- --run     # Run once
 npm test -- --coverage
 
-# Backend (JUnit 5 + Mockito - no database needed!)
+# Backend (JUnit 5, Mockito, Testcontainers - Docker must be running)
 cd backend
 ./mvnw test
 ```
@@ -132,7 +132,7 @@ The frontend will automatically fetch and display the new service on next refres
 
 **Backend:** `backend/src/main/java/.../service/HealthCheckService.java`
 ```java
-@Scheduled(fixedDelay = 30000)  // Change to desired milliseconds
+// Set CHECK_INTERVAL_MS in the environment (default 30000)
 ```
 
 **Frontend:** `frontend/src/config/constants.ts`
@@ -147,7 +147,6 @@ export const POLLING_INTERVAL = 30000; // Match backend interval
 ### Backend won't start
 - Verify Java 21: `java -version`
 - Check the database credentials in `application-local.properties`
-- Use **Session Pooling** JDBC URL (not Direct Connection!)
 - Ensure the Postgres container is running
 
 ### Frontend can't connect
@@ -158,7 +157,7 @@ export const POLLING_INTERVAL = 30000; // Match backend interval
 ### Tests failing
 - Frontend: Clear cache `rm -rf node_modules && npm install`
 - Backend: Clean build `./mvnw clean test`
-- Backend tests should NEVER need database (all mocked)
+- Backend: check that Docker is running
 
 ### Port already in use
 ```bash

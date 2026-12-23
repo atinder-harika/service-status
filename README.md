@@ -1,47 +1,59 @@
-# Service Status Monitor
+# Service Status
 
-> **Real-time service health monitoring platform** built with Spring Boot and React, featuring automated health checks, live status updates, and a modern responsive dashboard.
+A status page that checks 18 real services every minute and shows which ones are up. The list includes my own projects and the APIs they depend on.
 
-[![CI/CD](https://github.com/atinder-harika/service-status/actions/workflows/full-stack-ci.yml/badge.svg)](https://github.com/atinder-harika/service-status/actions)
+[![CI](https://github.com/atinder-harika/service-status/actions/workflows/full-stack-ci.yml/badge.svg?branch=main)](https://github.com/atinder-harika/service-status/actions/workflows/full-stack-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
----
+**Live: [atinder-harika.github.io/service-status](https://atinder-harika.github.io/service-status/)** · [API](https://service-status-backend-production.up.railway.app/api/services) · [Metrics](https://service-status-backend-production.up.railway.app/actuator/prometheus)
 
-## Status
+## How it works
 
-Live: **https://atinder-harika.github.io/service-status/** (frontend on GitHub Pages, backend on Railway: https://service-status-backend-production.up.railway.app/api/services), now on Railway's own PostgreSQL after the free Supabase database was shut down. The old deployment crashed after a few hours; the root cause is still being confirmed, so this version ships with the evidence it needs: a heap dump on out-of-memory, rolling GC logs, and Prometheus metrics for heap, threads and check timings.
+```mermaid
+flowchart LR
+    B[React page on GitHub Pages] -->|asks every 30 s| A[Spring Boot API on Railway]
+    A <--> DB[(PostgreSQL)]
+    A -->|one virtual thread per check| S[18 monitored services]
+    O[Admin] -->|JWT| A
+    P[Prometheus and Grafana, run locally] -->|reads metrics| A
+```
 
----
+1. Every 60 seconds the backend requests each service, all at the same time.
+2. An error, or no answer within 5 seconds, counts as down.
+3. The result is saved in PostgreSQL, and the page asks for the latest list every 30 seconds.
+4. Anyone can read. Adding or removing a service needs an admin token.
 
-## 📖 What is Service Status Monitor?
+## Built with
 
-A full-stack web application that monitors the health and availability of multiple services in real-time. Perfect for tracking uptime of APIs, websites, and other HTTP/HTTPS endpoints with automated checks every 30 seconds.
+- **Backend:** Java 21, Spring Boot 3.5, Spring Security (JWT), Spring Data JDBC, Flyway, PostgreSQL
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS
+- **Monitoring:** Micrometer, Prometheus, Grafana
+- **Tests and delivery:** JUnit, Mockito, Testcontainers, Vitest, GitHub Actions, Docker, Railway, GitHub Pages
 
-**Key Features:**
-- 🟢 Automated health checks for HTTP/HTTPS endpoints
-- 📊 Real-time status dashboard with auto-refresh
-- 💾 Persistent storage with PostgreSQL
-- 🎨 Modern, responsive UI built with React + TypeScript + Tailwind
-- 🧪 Comprehensive test coverage (JUnit, Mockito, Vitest)
-- 🚀 CI/CD pipeline with GitHub Actions
+## Run it locally
 
----
+The whole backend with metrics, using Docker:
 
-## Design notes (why, how, trade-off)
+```bash
+docker compose -f ops/docker-compose.yml up --build
+```
 
-- **Checks on virtual threads.** Each check runs on its own virtual thread, so a cycle takes as long as the slowest service instead of the sum of all of them. Blocking `WebClient.block()` is fine on a virtual thread. Trade-off: a burst of checks can now hit the DB pool at once, so the pool size (10) caps real concurrency on saves.
-- **Timeouts at two levels.** A 5 s socket connect and response timeout, plus a 5 s reactive timeout, so a host that never answers can't hold a connection open.
-- **JWT for writes.** Reads are public (it's a status page). `POST /api/auth/token` swaps the admin login for a short-lived HS256 JWT; adding or removing services needs the `admin` scope. Stateless, so no sessions or CSRF tokens. Trade-off: one shared admin, no user accounts.
-- **Metrics.** `/actuator/prometheus` exposes `service_status_check` (per service, p95/p99), `service_status_check_cycle`, and up/down gauges, plus JVM heap, GC and thread metrics. `ops/docker-compose.yml` runs Postgres + backend + Prometheus + Grafana with a ready dashboard.
-- **Crash evidence.** The container sizes the heap from its memory limit (`MaxRAMPercentage=75`), writes a heap dump and exits on OOM so the platform restarts it, and keeps rolling GC logs in `/diag`.
-- **Soak test** (`ops/soak/soak.sh`, Nov 26 2026). The old and current code ran side by side for 44 minutes on a 128 MB heap, each checking 60 services: 30 that answer, 15 that hang for 30 s and 15 at an IP that never answers. Results:
+Then open Grafana on http://localhost:3001. To run the backend and frontend by hand, see [SETUP.md](SETUP.md).
 
-  | | Old (sequential) | Current (virtual threads) |
-  |---|---|---|
-  | Median time between checks of a service (30 s interval) | 180 s | 35 s |
-  | Checks completed | 899 | 4,620 |
-  | Heap used, start → end | 42 → 30 MB | 41 → 36 MB |
-  | Live threads, start → end | 62 → 95 | 55 → 109 |
-  | Out of memory | no | no |
+## Engineering decisions
 
-  Neither version leaked memory or threads in that window, so the old crash is **not** explained by this code alone. The likely suspect is the Supabase connection pooler, which this version no longer uses. The soak also caught a real log flood: a 5 s reactive timeout raced the 5 s socket timeout, and the losing error was logged as `onErrorDropped` (754 ERROR lines in 44 min). The reactive timeout is now a 6 s backstop, and a re-run logged 0.
+- **Virtual threads for the checks.** One check at a time meant a few dead services delayed everyone. In a 44 minute test with 60 services, half of them hanging or dead, the median time between checks of a service fell from 180 to 35 seconds.
+- **The socket timeout fires first.** Two equal 5 second timeouts raced each other and wrote 754 errors to the log in 44 minutes. Now one is a backstop, and a test guards the order.
+- **A hard memory cap.** Railway charges for memory by the hour. Capping the JVM cut committed memory by 46%, from 442 to 239 MB.
+
+The reasons, the trade-offs and what I still don't know are in [NOTES.md](NOTES.md).
+
+## Limits
+
+- The page polls. It doesn't push updates.
+- It stores only the latest result for each service, so there's no uptime history.
+- There's one admin login and no user accounts.
+
+## Credits
+
+Built by Atinder Harika. Licensed under [MIT](LICENSE).

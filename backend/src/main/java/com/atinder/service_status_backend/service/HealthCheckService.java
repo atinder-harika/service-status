@@ -106,6 +106,7 @@ public class HealthCheckService {
             service.setCurrentStatus("Operational");
         } catch (Exception e) {
             service.setCurrentStatus("Down");
+            log.debug("Health check failed for {}: {}", service.getName(), e.toString());
         }
         meterRegistry.timer("service_status.check", "service", service.getName(), "status", service.getCurrentStatus())
             .record(Duration.ofNanos(System.nanoTime() - start));
