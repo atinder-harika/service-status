@@ -90,3 +90,49 @@ describe('scope geometry', () => {
     expect(latestCycle([])).toBe(0);
   });
 });
+
+describe('alerts', () => {
+  const subscription = { endpoint: 'https://fcm.googleapis.com/x', unsubscribe: vi.fn().mockResolvedValue(true) };
+  let subscribed: typeof subscription | null;
+  const api = vi.fn();
+
+  beforeEach(() => {
+    vi.mocked(fetchServices).mockReset().mockResolvedValue([check(1, 'GitHub', 120)]);
+    subscribed = null;
+    subscription.unsubscribe.mockClear();
+    api.mockReset().mockResolvedValue({ ok: true, json: async () => ({ key: 'BA_-' }) });
+    const pushManager = { getSubscription: async () => subscribed, subscribe: async () => (subscribed = subscription) };
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve({ pushManager }) } });
+    vi.stubGlobal('PushManager', class {});
+    vi.stubGlobal('Notification', { requestPermission: async () => 'granted' });
+    vi.stubGlobal('fetch', api);
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'serviceWorker');
+    vi.unstubAllGlobals();
+    vi.stubGlobal('WebSocket', FakeSocket);
+  });
+  const turnOn = async () => {
+    const button = await screen.findByRole('button', { name: /alert me/i });
+    await act(async () => button.click());
+  };
+
+  it('saves the subscription, and removes it again', async () => {
+    render(<App />);
+    await turnOn();
+    const off = await screen.findByRole('button', { name: /turn alerts off/i });
+    expect(api).toHaveBeenLastCalledWith(expect.stringContaining('/api/push'), expect.objectContaining({ method: 'POST', body: JSON.stringify({ endpoint: subscription.endpoint }) }));
+    await act(async () => off.click());
+    await screen.findByRole('button', { name: /alert me/i });
+    expect(api).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ method: 'DELETE' }));
+  });
+
+  it('does not claim alerts are on when the server refuses', async () => {
+    api.mockResolvedValueOnce({ json: async () => ({ key: 'BA_-' }) }).mockResolvedValueOnce({ ok: false });
+    render(<App />);
+    await turnOn();
+    expect(await screen.findByText(/could not be turned on/i)).toBeInTheDocument();
+    expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /alert me/i })).toBeEnabled();
+  });
+});
