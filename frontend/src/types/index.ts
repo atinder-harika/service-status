@@ -1,8 +1,3 @@
-/**
- * TypeScript Type Definitions
- * Central location for all application types
- */
-
 export type ServiceStatus = 'Operational' | 'Degraded' | 'Maintenance' | 'Down' | 'Unknown';
 
 export interface ServiceCheck {
@@ -12,18 +7,12 @@ export interface ServiceCheck {
   checkType: string;
   currentStatus: ServiceStatus;
   lastCheckedAt: string | null;
+  /** How long the check took. Null when the service is down or not checked yet. */
+  responseMs: number | null;
 }
 
 export interface ServiceGroup {
   title: string;
   checks: ServiceCheck[];
   status: ServiceStatus;
-}
-
-export type IncidentType = 'warning' | 'info';
-
-export interface Incident {
-  serviceName: string;
-  type: IncidentType;
-  message: string;
 }

@@ -34,7 +34,7 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/**", "/", "/health", "/ping").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/**", "/ws/services", "/", "/health", "/ping").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/token").permitAll()
                 // Metrics hold no secrets; in production keep this port off the public internet.
                 .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()

@@ -27,6 +27,7 @@ public class MonitoredService {
     private String checkType;
     private String currentStatus;
     private OffsetDateTime lastCheckedAt;
+    private Integer responseMs;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
     

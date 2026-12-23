@@ -1,11 +1,121 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@font-face { font-family: 'B612'; font-weight: 400; font-display: swap; src: url('./fonts/b612-400-latin.woff2') format('woff2'); }
+@font-face { font-family: 'B612'; font-weight: 700; font-display: swap; src: url('./fonts/b612-700-latin.woff2') format('woff2'); }
+@font-face { font-family: 'B612 Mono'; font-weight: 400; font-display: swap; src: url('./fonts/b612-mono-400-latin.woff2') format('woff2'); }
 
-@layer base {
-  body {
-    @apply bg-neutral-900 text-neutral-200;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-  }
+/* A dim control room: slate walls, a darker scope, and pale paper flight strips. */
+:root {
+  color-scheme: dark;
+  --room: #17262e;
+  --scope: #0f1b22;
+  --line: #2d4854;
+  --text: #dbe6e9;
+  --muted: #98aeb6;
+  --plane: #f2c230;
+  --down: #ff7a66;
+  --paper: #d9e4e5;
+  --paper-lit: #f7f3dc;
+  --ink: #13222a;
+  --ink-muted: #41565f;
+  --paper-line: #a9babd;
 }
 
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--room); color: var(--text); font: 400 1rem/1.5 'B612', sans-serif; }
+::selection { background: var(--plane); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--plane); outline-offset: 2px; }
+a { color: inherit; text-underline-offset: 0.2em; }
+time, .strip-data, .ring-label, .reading { font-family: 'B612 Mono', monospace; }
+
+.tower { max-width: 100rem; margin: 0 auto; padding: 1.5rem clamp(1rem, 2.5vw, 2.5rem) 2rem; }
+
+header { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0.25rem 1.5rem; }
+.site { color: var(--muted); }
+h1 { grid-column: 1 / -1; font-size: clamp(1.625rem, 3.2vw, 2.5rem); line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+.link { grid-row: 1; grid-column: 2; display: flex; align-items: center; gap: 0.5rem; color: var(--down); }
+.link.live { color: var(--text); }
+.link svg { width: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.link.live svg { stroke: var(--plane); }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(24rem, 28rem); gap: 1.5rem clamp(1.5rem, 3vw, 3rem); margin-top: 1rem; align-items: start; }
+
+/* The scope. The stage holds the drawing and the sweep in the same coordinates. */
+.scope { overflow: hidden; }
+.scope-stage { position: relative; }
+.scope svg { position: relative; display: block; width: 100%; }
+.sweep {
+  position: absolute; left: 20%; width: 60%; aspect-ratio: 1; top: 50%; margin-top: -30%; border-radius: 50%;
+  background: conic-gradient(transparent 300deg, rgb(150 205 210 / 0.2) 360deg);
+  animation: turn linear infinite;
+}
+@keyframes turn { to { transform: rotate(1turn); } }
+
+.rim { fill: rgb(15 27 34 / 0.6); stroke: #4a6975; stroke-width: 1.5; }
+.ring { fill: none; stroke: var(--line); }
+.ring-label { fill: var(--muted); font-size: 11px; text-anchor: middle; paint-order: stroke; stroke: var(--scope); stroke-width: 4px; }
+.centre { stroke: var(--muted); }
+
+.leader { stroke: var(--line); stroke-dasharray: 2 5; }
+.marker { transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.plane { fill: var(--plane); }
+.waiting .plane { fill: var(--muted); }
+.trail { fill: var(--plane); opacity: 0.45; }
+.cross { stroke: var(--down); stroke-width: 4; stroke-linecap: round; }
+.hit { fill: transparent; }
+.ping { fill: none; stroke: var(--plane); opacity: 0; animation: ping 1.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.down .ping { stroke: var(--down); }
+@keyframes ping { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(4); } }
+.name { fill: var(--text); font-size: 14px; }
+.reading { fill: var(--muted); font-size: 12px; }
+.contact.down .name, .contact.down .reading { fill: var(--down); }
+.contact.selected .leader { stroke: var(--plane); stroke-dasharray: none; }
+.contact.selected .name { fill: var(--plane); }
+.contact.selected.down .leader { stroke: var(--down); }
+
+.legend { max-width: 62ch; margin: 0.5rem auto 0; color: var(--muted); font-size: 0.875rem; text-align: center; text-wrap: pretty; }
+
+/* Paper flight strips in a rack. */
+.strips { list-style: none; padding: 0; display: grid; gap: 3px; }
+.strip {
+  display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) 5.25rem 5.625rem; align-items: stretch;
+  background: var(--paper); color: var(--ink); text-decoration: none; font-size: 0.875rem; transition: background 0.15s;
+}
+.strip > * { padding: 0.375rem 0.625rem; }
+.strip > * + * { border-left: 1px solid var(--paper-line); }
+.strip-status { font-weight: 700; }
+.strip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-data { text-align: right; white-space: nowrap; color: var(--ink-muted); font-size: 0.8125rem; }
+.strip.selected { background: var(--paper-lit); }
+.strip.down { background: #ffc9bf; }
+.strip.down .strip-status { color: #8f1d0c; }
+
+.log { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 1.25rem; min-height: 12rem; }
+.log h2 { font-size: 1.125rem; margin-bottom: 0.5rem; }
+.log p { color: var(--muted); }
+.log ol { list-style: none; padding: 0; columns: 20rem; column-gap: 2.5rem; font-size: 0.875rem; }
+.log li { break-inside: avoid; padding: 0.125rem 0; }
+.log time { color: var(--muted); margin-right: 0.5rem; }
+.log .down { color: var(--down); }
+
+footer { margin-top: 2rem; color: var(--muted); font-size: 0.875rem; }
+
+.notice { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 0.75rem; padding: 1.5rem; text-align: center; }
+.notice p { max-width: 55ch; color: var(--muted); }
+button { font: inherit; font-weight: 700; padding: 0.625rem 1.25rem; border: 0; background: var(--plane); color: var(--ink); cursor: pointer; }
+button:hover { background: #ffd658; }
+
+@media (max-width: 72rem) {
+  main { grid-template-columns: minmax(0, 1fr); }
+}
+/* On a phone the names are in the strips, so the scope fills the width. */
+@media (max-width: 40rem) {
+  .scope-stage { width: 160%; margin-left: -30%; }
+  .name { display: none; }
+  .ring-label { font-size: 14px; }
+  .strip { grid-template-columns: 3.25rem minmax(0, 1fr) 5.25rem; }
+  .strip time { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sweep, .ping { animation: none; }
+  .sweep { display: none; }
+  .marker { transition: none; }
+}

@@ -39,7 +39,7 @@ public class ServiceController {
     public List<ServiceGroupDTO> getAllServices() {
         // Fetch, convert to DTOs, and collect in one step
         List<ServiceDTO> serviceDTOs = StreamSupport.stream(serviceRepository.findAll().spliterator(), false)
-            .map(this::convertToDTO)
+            .map(ServiceDTO::from)
             .collect(Collectors.toList());
 
         // Compute status and wrap in a single return statement
@@ -54,7 +54,7 @@ public class ServiceController {
     @GetMapping("/services/{id}")
     public ServiceDTO getServiceById(@PathVariable Long id) {
         return serviceRepository.findById(id)
-            .map(this::convertToDTO)
+            .map(ServiceDTO::from)
             .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND, 
                 "Service with id " + id + " not found"
@@ -72,7 +72,7 @@ public class ServiceController {
         if (serviceRepository.findByName(body.name()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A service named " + body.name() + " already exists");
         }
-        return convertToDTO(serviceRepository.save(new MonitoredService(body.name(), body.url(), "HTTP", "Unknown")));
+        return ServiceDTO.from(serviceRepository.save(new MonitoredService(body.name(), body.url(), "HTTP", "Unknown")));
     }
 
     @DeleteMapping("/services/{id}")
@@ -82,17 +82,6 @@ public class ServiceController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Service with id " + id + " not found");
         }
         serviceRepository.deleteById(id);
-    }
-
-    private ServiceDTO convertToDTO(MonitoredService service) {
-        return new ServiceDTO(
-            service.getId(),
-            service.getName(),
-            service.getUrl(),
-            service.getCheckType(),
-            service.getCurrentStatus(),
-            service.getLastCheckedAt()
-        );
     }
 
     private String computeGroupStatus(List<ServiceDTO> checks) {
