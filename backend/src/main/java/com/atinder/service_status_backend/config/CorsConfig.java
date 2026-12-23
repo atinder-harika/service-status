@@ -15,7 +15,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class CorsConfig implements WebMvcConfigurer {
 
     static final String[] ALLOWED_ORIGINS = {
-        "http://localhost:5173", "http://localhost:3000", "https://atinder-harika.github.io"
+        "http://localhost:5173", "http://localhost:3000", "https://atinder-harika.github.io", "https://status.atinder.dev"
     };
 
     @Override
