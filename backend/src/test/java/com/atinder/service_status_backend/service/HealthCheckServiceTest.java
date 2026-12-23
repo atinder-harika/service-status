@@ -2,6 +2,8 @@ package com.atinder.service_status_backend.service;
 
 import com.atinder.service_status_backend.model.MonitoredService;
 import com.atinder.service_status_backend.repository.ServiceRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,11 +28,15 @@ class HealthCheckServiceTest {
     @Mock
     private ServiceRepository serviceRepository;
 
+    @Mock
+    private PushService pushService;
+
     private HealthCheckService healthCheckService;
 
     @BeforeEach
     void setUp() {
-        healthCheckService = new HealthCheckService(serviceRepository);
+        healthCheckService = new HealthCheckService(serviceRepository, new SimpleMeterRegistry(),
+            new StatusSocket(new ObjectMapper()), pushService);
     }
 
     @Test
@@ -50,6 +56,25 @@ class HealthCheckServiceTest {
         // Then: All services should be checked and saved
         verify(serviceRepository, times(1)).findAll();
         verify(serviceRepository, times(2)).save(any(MonitoredService.class));
+    }
+
+    @Test
+    void alertsOncePerOutageAndOnlyOnTheSecondFailedCheck() {
+        // Nothing listens on port 1, so every check fails at once.
+        MonitoredService service = new MonitoredService("gone", "http://127.0.0.1:1", "HTTP", "Operational");
+        service.setId(1L);
+        when(serviceRepository.findAll()).thenReturn(Arrays.asList(service));
+
+        healthCheckService.checkAllServices();
+        verify(pushService, never()).alertEveryone();
+        healthCheckService.checkAllServices();
+        healthCheckService.checkAllServices();
+        verify(pushService, times(1)).alertEveryone();
+
+        service.setCurrentStatus("Operational"); // back up, then a second outage
+        healthCheckService.checkAllServices();
+        healthCheckService.checkAllServices();
+        verify(pushService, times(2)).alertEveryone();
     }
 
     @Test

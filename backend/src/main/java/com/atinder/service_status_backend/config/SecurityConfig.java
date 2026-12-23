@@ -36,6 +36,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/**", "/ws/services", "/", "/health", "/ping").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/token").permitAll()
+                .requestMatchers("/api/push").permitAll()
                 // Metrics hold no secrets; in production keep this port off the public internet.
                 .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
                 .anyRequest().hasAuthority("SCOPE_admin"))

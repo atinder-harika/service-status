@@ -22,8 +22,9 @@ flowchart LR
 1. Every 60 seconds the backend requests each service, all at the same time.
 2. An error, or no answer within 5 seconds, counts as down.
 3. The result is saved in PostgreSQL, with its response time, and pushed to every open page over a WebSocket.
-4. If the connection drops, the page reconnects every 10 seconds and reloads the list.
-5. Anyone can read. Adding or removing a service needs an admin token.
+4. If a service fails twice in a row, everyone who turned on alerts gets a push notification. The page installs as an app on a phone or PC.
+5. If the connection drops, the page reconnects every 10 seconds and reloads the list.
+6. Anyone can read. Adding or removing a service needs an admin token.
 
 ## Built with
 

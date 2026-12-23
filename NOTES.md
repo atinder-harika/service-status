@@ -50,5 +50,12 @@ If it ever happens again, the container leaves a heap dump and GC logs in `/diag
 - **How:** `StatusSocket` sends each result to every open page. A plain WebSocket is enough, because everyone gets the same messages, so there's no STOMP or message broker. Only my own site may connect.
 - **Trade-off:** open pages are kept in one server's memory. A second server would need a shared channel, such as PostgreSQL's `LISTEN/NOTIFY`.
 
+## An app with push alerts
+- **App:** a manifest and a service worker, so a phone or PC can install the page. No app store, no second code base.
+- **Alerts:** `PushService` sends a Web Push message on a service's second failed check in a row, once per outage. One slow answer doesn't wake anyone up.
+- **Empty messages:** the service worker gets the push and asks the API what is down. So nothing needs encrypting, there's no push library, and the news is fresh.
+- **Safety:** anyone can subscribe, so the backend only calls the push servers of Google, Mozilla, Apple and Microsoft. The signing key is made on first start and stays in the database.
+- **Trade-off:** if the backend itself is down, nobody gets an alert. That would need a second monitor somewhere else.
+
 ## The outage caused by the word "false"
 The Pages deploy step had `cname: false`. The action wrote "false" into the `CNAME` file, so GitHub served the site on a domain called "false" and visitors got "Site not found". Removing the setting fixed it.
