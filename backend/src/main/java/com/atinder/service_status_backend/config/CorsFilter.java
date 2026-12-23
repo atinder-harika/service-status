@@ -8,6 +8,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.util.Arrays;
 
 /**
  * CORS filter to ensure CORS headers are added to all responses.
@@ -29,7 +30,7 @@ public class CorsFilter implements Filter {
         // Allow requests from GitHub Pages and localhost
         String origin = request.getHeader("Origin");
         if (origin != null && (
-                origin.equals("https://atinder-harika.github.io") ||
+                Arrays.asList(CorsConfig.ALLOWED_ORIGINS).contains(origin) ||
                 origin.startsWith("http://localhost")
         )) {
             response.setHeader("Access-Control-Allow-Origin", origin);
