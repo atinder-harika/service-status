@@ -7,7 +7,7 @@ This document defines the project's architecture, code quality standards, and co
 ## 📁 Project Overview
 
 **Full-stack service health monitoring platform**
-- **Frontend:** React 18 + TypeScript + Vite + Tailwind CSS
+- **Frontend:** React 18 + TypeScript + Vite
 - **Backend:** Spring Boot 3.5.7 + Java 21 + PostgreSQL
 - **Deployment:** GitHub Pages (frontend), Railway (backend and PostgreSQL)
 - **CI/CD:** GitHub Actions (tests + build + deploy)
@@ -47,7 +47,7 @@ This document defines the project's architecture, code quality standards, and co
 - All props, state, models MUST have explicit `interface` or `type`
 - Functional components ONLY (no class components)
 - React Hooks for state management
-- Tailwind utility classes (no custom CSS)
+- Styles in `src/index.css`, with the colors as CSS variables at the top
 
 ### Testing Requirements
 - **Coverage:** 70%+ lines minimum
@@ -60,7 +60,7 @@ This document defines the project's architecture, code quality standards, and co
 ## 📝 Code Style
 
 ### Frontend (React/TypeScript)
-- PascalCase: Components (`ServiceCard.tsx`)
+- PascalCase: Components (`Radar.tsx`)
 - camelCase: Variables, functions, hooks
 - File naming: `ComponentName.tsx`, `fileName.ts`
 - Export types from `src/types/`
@@ -83,7 +83,6 @@ service-status/
 │   │   ├── components/ # Reusable UI
 │   │   ├── services/  # API layer
 │   │   ├── hooks/     # Custom hooks
-│   │   ├── utils/     # Pure functions
 │   │   ├── config/    # Constants
 │   │   └── types/     # TypeScript interfaces
 │
@@ -103,12 +102,6 @@ service-status/
 ---
 
 ## 🎨 Conventions
-
-### Status Colors (Tailwind)
-- Operational: `text-status-operational` (green)
-- Degraded: `text-status-degraded` (yellow)
-- Maintenance: `text-status-maintenance` (blue)
-- Down: `text-status-down` (red)
 
 ### Commit Messages
 Follow [Conventional Commits](https://www.conventionalcommits.org/):

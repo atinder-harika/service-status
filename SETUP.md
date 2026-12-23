@@ -126,7 +126,7 @@ INSERT INTO dev.services (name, url, check_type)
 VALUES ('My API', 'https://api.example.com/health', 'HTTP');
 ```
 
-The frontend will automatically fetch and display the new service on next refresh.
+Open pages show the new service after its first check.
 
 ### Change Health Check Interval
 
@@ -137,7 +137,7 @@ The frontend will automatically fetch and display the new service on next refres
 
 **Frontend:** `frontend/src/config/constants.ts`
 ```typescript
-export const POLLING_INTERVAL = 30000; // Match backend interval
+export const CHECK_INTERVAL = 60_000; // Match the backend. One radar sweep takes this long
 ```
 
 ---

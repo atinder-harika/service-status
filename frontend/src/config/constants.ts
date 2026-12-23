@@ -1,13 +1,6 @@
-/**
- * Application Configuration Constants
- */
+export const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? '';
+export const SOCKET_URL = `${API_BASE_URL.replace(/^http/, 'ws')}/ws/services`;
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL;
-
-export const POLLING_INTERVAL = 30000; // 30 seconds (matches backend scheduler)
-
-export const APP_CONFIG = {
-  name: 'Service Status Monitor',
-  description: 'Real-time status updates for all our web services',
-  autoRefresh: true,
-} as const;
+/** The backend's CHECK_INTERVAL_MS. One sweep of the radar takes this long. */
+export const CHECK_INTERVAL = 60_000;
+export const RECONNECT_DELAY = 10_000;
