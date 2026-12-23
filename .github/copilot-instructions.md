@@ -9,7 +9,7 @@ This document defines the project's architecture, code quality standards, and co
 **Full-stack service health monitoring platform**
 - **Frontend:** React 18 + TypeScript + Vite + Tailwind CSS
 - **Backend:** Spring Boot 3.5.7 + Java 21 + PostgreSQL
-- **Deployment:** GitHub Pages (frontend), Railway/Render (backend), Supabase (database)
+- **Deployment:** GitHub Pages (frontend), Railway (backend and PostgreSQL)
 - **CI/CD:** GitHub Actions (tests + build + deploy)
 
 ---
@@ -124,9 +124,8 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 1. **Never commit credentials** (API keys, passwords, tokens)
 2. **Use `.env.example`** templates, not actual `.env` files
-3. **Backend tests** must NEVER require database (mock everything)
-4. **Supabase:** Always use **Session Pooling** JDBC URL (not Direct Connection)
-5. **PR target:** `development` branch (not `main`)
+3. **Backend tests** need Docker only: Testcontainers starts the database
+4. **PR target:** `development` branch (not `main`)
 
 ---
 

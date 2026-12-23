@@ -76,7 +76,7 @@ git push origin feat/your-feature-name
 - ❌ `.env` or `.env.local` files
 - ❌ Database passwords
 - ❌ API keys or tokens
-- ❌ Supabase credentials
+- ❌ Database credentials
 
 **If you accidentally commit a secret:**
 1. Tell maintainer immediately

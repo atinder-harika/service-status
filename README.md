@@ -1,134 +1,59 @@
-# Service Status Monitor
+# Service Status
 
-> **Real-time service health monitoring platform** built with Spring Boot and React, featuring automated health checks, live status updates, and a modern responsive dashboard.
+A status page that checks 18 real services every minute and shows which ones are up. The list includes my own projects and the APIs they depend on.
 
-[![CI/CD](https://github.com/atinder-harika/service-status/actions/workflows/full-stack-ci.yml/badge.svg)](https://github.com/atinder-harika/service-status/actions)
+[![CI](https://github.com/atinder-harika/service-status/actions/workflows/full-stack-ci.yml/badge.svg?branch=main)](https://github.com/atinder-harika/service-status/actions/workflows/full-stack-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
----
+**Live: [atinder-harika.github.io/service-status](https://atinder-harika.github.io/service-status/)** · [API](https://service-status-backend-production.up.railway.app/api/services) · [Metrics](https://service-status-backend-production.up.railway.app/actuator/prometheus)
 
-## Status
+## How it works
 
-The live site is offline for now. The monitor crashes after a few hours, and finding and fixing that is the next job for this project. You can still run it locally with the steps below.
-
----
-
-## 📖 What is Service Status Monitor?
-
-A full-stack web application that monitors the health and availability of multiple services in real-time. Perfect for tracking uptime of APIs, websites, and other HTTP/HTTPS endpoints with automated checks every 30 seconds.
-
-**Key Features:**
-- 🟢 Automated health checks for HTTP/HTTPS endpoints
-- 📊 Real-time status dashboard with auto-refresh
-- 💾 Persistent storage with PostgreSQL
-- 🎨 Modern, responsive UI built with React + TypeScript + Tailwind
-- 🧪 Comprehensive test coverage (JUnit, Mockito, Vitest)
-- 🚀 CI/CD pipeline with GitHub Actions
-
----
-
-## 🛠️ Tech Stack
-
-**Frontend:** React 18 • TypeScript • Vite • Tailwind CSS • Vitest  
-**Backend:** Spring Boot 3.5.7 • Java 21 • PostgreSQL • Flyway  
-**Infrastructure:** GitHub Pages • Supabase • GitHub Actions
-
----
-
-## 📁 Project Structure
-
-```
-service-status/
-├── frontend/          # React + TypeScript + Vite
-├── backend/           # Spring Boot + Java 21
-├── .github/           # CI/CD workflows
-└── docs/              # Documentation
+```mermaid
+flowchart LR
+    B[React page on GitHub Pages] -->|asks every 30 s| A[Spring Boot API on Railway]
+    A <--> DB[(PostgreSQL)]
+    A -->|one virtual thread per check| S[18 monitored services]
+    O[Admin] -->|JWT| A
+    P[Prometheus and Grafana, run locally] -->|reads metrics| A
 ```
 
----
+1. Every 60 seconds the backend requests each service, all at the same time.
+2. An error, or no answer within 5 seconds, counts as down.
+3. The result is saved in PostgreSQL, and the page asks for the latest list every 30 seconds.
+4. Anyone can read. Adding or removing a service needs an admin token.
 
-## 🚀 Quick Start
+## Built with
+
+- **Backend:** Java 21, Spring Boot 3.5, Spring Security (JWT), Spring Data JDBC, Flyway, PostgreSQL
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS
+- **Monitoring:** Micrometer, Prometheus, Grafana
+- **Tests and delivery:** JUnit, Mockito, Testcontainers, Vitest, GitHub Actions, Docker, Railway, GitHub Pages
+
+## Run it locally
+
+The whole backend with metrics, using Docker:
 
 ```bash
-git clone https://github.com/atinder-harika/service-status.git
-cd service-status
-
-# Frontend
-cd frontend && npm install && npm run dev
-
-# Backend (separate terminal)
-cd backend && ./mvnw spring-boot:run
+docker compose -f ops/docker-compose.yml up --build
 ```
 
-**Need detailed setup instructions?** → See **[SETUP.md](SETUP.md)**
+Then open Grafana on http://localhost:3001. To run the backend and frontend by hand, see [SETUP.md](SETUP.md).
 
----
+## Engineering decisions
 
-## � Contributing
+- **Virtual threads for the checks.** One check at a time meant a few dead services delayed everyone. In a 44 minute test with 60 services, half of them hanging or dead, the median time between checks of a service fell from 180 to 35 seconds.
+- **The socket timeout fires first.** Two equal 5 second timeouts raced each other and wrote 754 errors to the log in 44 minutes. Now one is a backstop, and a test guards the order.
+- **A hard memory cap.** Railway charges for memory by the hour. Capping the JVM cut committed memory by 46%, from 442 to 239 MB.
 
-We welcome contributions! Whether you're fixing bugs, adding features, or improving documentation.
+The reasons, the trade-offs and what I still don't know are in [NOTES.md](NOTES.md).
 
-**Get Started:**
-1. Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for workflow and guidelines
-2. Check open [Issues](https://github.com/atinder-harika/service-status/issues) for tasks
-3. Fork, create a branch, and submit a PR to `development`
+## Limits
 
-**Branch Naming:** `feat/`, `fix/`, `docs/`, `chore/`  
-**PR Target:** `development` branch (not `main`)
+- The page polls. It doesn't push updates.
+- It stores only the latest result for each service, so there's no uptime history.
+- There's one admin login and no user accounts.
 
----
+## Credits
 
-## 📚 Documentation
-
-| Document | Description |
-|----------|-------------|
-| **[SETUP.md](SETUP.md)** | Local development setup guide |
-| **[CONTRIBUTING.md](CONTRIBUTING.md)** | Contribution workflow and guidelines |
-| **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** | Community guidelines |
-| **[.github/copilot-instructions.md](.github/copilot-instructions.md)** | AI coding assistant guidelines (for Copilot/agents) |
-| **[LICENSE](LICENSE)** | MIT License |
-
-> **💡 Using GitHub Copilot or AI agents?** This project includes a [copilot-instructions.md](.github/copilot-instructions.md) file with architecture rules, code standards, and project conventions to help AI assistants contribute effectively.
-
----
-
-## 🧪 Testing
-
-```bash
-# Frontend tests
-cd frontend && npm test
-
-# Backend tests  
-cd backend && ./mvnw test
-```
-
-**Coverage Target:** 70%+ lines
-
----
-
-## 🎯 Why This Project?
-
-Built to demonstrate:
-- ✅ Full-stack development (React + Spring Boot)
-- ✅ RESTful API design with clean architecture
-- ✅ Database migrations with Flyway
-- ✅ Automated CI/CD pipeline
-- ✅ TypeScript strict mode (zero `any` types)
-- ✅ Comprehensive testing practices
-
----
-
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) for details.
-
----
-
-## 👤 Author
-
-**Atinder Singh Hari**  
-GitHub: [@atinder-harika](https://github.com/atinder-harika)
-
----
-
-**⭐ If you find this project useful, please star it!**
+Built by Atinder Harika. Licensed under [MIT](LICENSE).
