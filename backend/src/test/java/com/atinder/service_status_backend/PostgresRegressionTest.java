@@ -98,7 +98,7 @@ class PostgresRegressionTest {
     void everyCheckIsPushedToOpenPages() throws Exception {
         repo.deleteAll();
         var messages = new LinkedBlockingQueue<String>();
-        var page = connect("https://atinder-harika.github.io", messages);
+        var page = connect("https://status.atinder.dev", messages);
         repo.save(new MonitoredService("self", http.getRootUri() + "/health", "HTTP", "Unknown"));
         repo.save(new MonitoredService("gone", "http://127.0.0.1:1", "HTTP", "Unknown"));
         checks.checkAllServices();
